@@ -39,7 +39,15 @@ const STYLE = `
     color: var(--app-header-text-color, var(--on-accent));
     border-bottom: var(--app-header-border-bottom, none);
   }
-  .toolbar .title { font-size: 20px; font-weight: 400; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .toolbar .title { flex: 1; min-width: 0; font-size: 20px; font-weight: 400; margin-left: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .home-btn {
+    flex: none; display: inline-flex; align-items: center; gap: 6px;
+    background: none; color: inherit; border: 1px solid currentColor; border-radius: 18px;
+    padding: 6px 14px 6px 10px; font-size: 14px; font-weight: 500; opacity: .9;
+    margin-right: max(0px, env(safe-area-inset-right, 0px));
+  }
+  .home-btn:hover { opacity: 1; background: rgba(127, 127, 127, .15); }
+  .home-btn svg { width: 18px; height: 18px; }
 
   .wrap {
     container-type: inline-size;
@@ -190,6 +198,10 @@ const PANEL_HEAD = `
 <div class="toolbar">
   <ha-menu-button></ha-menu-button>
   <div class="title" id="title">Tasks</div>
+  <button type="button" class="home-btn" id="homeBtn" aria-label="Go to your dashboard">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <span>Dashboard</span>
+  </button>
 </div>
 `;
 
@@ -786,6 +798,11 @@ class TasksPlusPanel extends TasksPlusBase {
   _afterInit(root) {
     this._menu = root.querySelector("ha-menu-button");
     this._titleEl = root.getElementById("title");
+    // Go to the default dashboard, the same way Home Assistant's own links navigate
+    root.getElementById("homeBtn").addEventListener("click", () => {
+      history.pushState(null, "", "/");
+      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+    });
     if (this._hass) this._menu.hass = this._hass;
     this._menu.narrow = this._narrow;
     this.panel = this._panel;
