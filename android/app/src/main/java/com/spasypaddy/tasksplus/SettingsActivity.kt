@@ -47,6 +47,7 @@ private fun SettingsScreen() {
     val scope = rememberCoroutineScope()
     var url by remember { mutableStateOf(Prefs.url(context) ?: "") }
     var token by remember { mutableStateOf(Prefs.token(context) ?: "") }
+    var openPath by remember { mutableStateOf(Prefs.openPath(context)) }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
@@ -88,6 +89,20 @@ private fun SettingsScreen() {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OutlinedTextField(
+                value = openPath,
+                onValueChange = { openPath = it },
+                label = { Text("Page to open when you tap the widget") },
+                placeholder = { Text(Prefs.DEFAULT_OPEN_PATH) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                "Open the page in a browser and copy its address here, or just the end of it, like /dashboard-home/tasks. Leave it empty for the Tasks page.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Button(
                 enabled = !busy && url.isNotBlank() && token.isNotBlank(),
                 onClick = {
@@ -95,6 +110,8 @@ private fun SettingsScreen() {
                     status = null
                     scope.launch {
                         val t = token.trim()
+                        openPath = Prefs.cleanPath(openPath)
+                        Prefs.saveOpenPath(context, openPath)
                         status = try {
                             val u = Api.normalize(url)
                             url = u

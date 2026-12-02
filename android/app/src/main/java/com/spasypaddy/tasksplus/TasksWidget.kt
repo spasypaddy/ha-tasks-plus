@@ -70,9 +70,9 @@ private fun priorityColor(p: String) = when (p) {
 val TaskIdKey = ActionParameters.Key<String>("task")
 val SubIdKey = ActionParameters.Key<String>("sub")
 
-/** Opens the full Tasks page in the Home Assistant app. */
-private fun openPanel(): Action = actionStartActivity(
-    Intent(Intent.ACTION_VIEW, Uri.parse("homeassistant://navigate/tasks-plus"))
+/** Opens a page in the Home Assistant app: the Tasks page, or the one chosen in settings. */
+private fun openPanel(path: String): Action = actionStartActivity(
+    Intent(Intent.ACTION_VIEW, Uri.parse("homeassistant://navigate$path"))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 )
 
@@ -88,6 +88,7 @@ class TasksWidget : GlanceAppWidget() {
                     WidgetContent(
                         json = state[Sync.KEY_JSON] ?: Prefs.cache(context),
                         error = state[Sync.KEY_ERROR],
+                        openPath = Prefs.openPath(context),
                     )
                 }
             }
@@ -110,7 +111,7 @@ class TasksWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 @Composable
-private fun WidgetContent(json: String?, error: String?) {
+private fun WidgetContent(json: String?, error: String?, openPath: String) {
     val all = Model.parse(json)
     val open = all.filter { !it.done }.sortedWith(Model.order)
     Column(
@@ -121,7 +122,7 @@ private fun WidgetContent(json: String?, error: String?) {
             .background(GlanceTheme.colors.widgetBackground)
             .padding(start = 14.dp, end = 10.dp, top = 12.dp, bottom = 4.dp)
     ) {
-        Header(if (json == null && error == null) "Loading…" else Model.summary(all))
+        Header(if (json == null && error == null) "Loading…" else Model.summary(all), openPath)
         if (error != null) {
             Text(
                 text = error,
@@ -141,16 +142,16 @@ private fun WidgetContent(json: String?, error: String?) {
             }
         } else {
             LazyColumn(GlanceModifier.fillMaxSize()) {
-                items(open, itemId = { it.id.hashCode().toLong() }) { task -> TaskItem(task) }
+                items(open, itemId = { it.id.hashCode().toLong() }) { task -> TaskItem(task, openPath) }
             }
         }
     }
 }
 
 @Composable
-private fun Header(summary: String) {
+private fun Header(summary: String, openPath: String) {
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(GlanceModifier.defaultWeight().clickable(openPanel())) {
+        Column(GlanceModifier.defaultWeight().clickable(openPanel(openPath))) {
             Text(
                 text = "Tasks",
                 style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold),
@@ -185,7 +186,7 @@ private fun Header(summary: String) {
 }
 
 @Composable
-private fun TaskItem(task: Task) {
+private fun TaskItem(task: Task, openPath: String) {
     val openSubs = task.subtasks.filter { !it.done }
     Column(GlanceModifier.fillMaxWidth().padding(bottom = 4.dp)) {
         Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -195,7 +196,7 @@ private fun TaskItem(task: Task) {
                 checked = false,
                 onCheckedChange = actionRunCallback<TickAction>(actionParametersOf(TaskIdKey to task.id)),
             )
-            Column(GlanceModifier.defaultWeight().padding(start = 2.dp).clickable(openPanel())) {
+            Column(GlanceModifier.defaultWeight().padding(start = 2.dp).clickable(openPanel(openPath))) {
                 Text(
                     text = task.text,
                     maxLines = 2,

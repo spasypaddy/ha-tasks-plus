@@ -52,7 +52,7 @@ Home Assistant's own to-do widget only shows names and tick boxes. The **Tasks P
 2. Open **Tasks Plus**. Enter your Home Assistant address (the same one the Home Assistant app uses) and a long-lived access token (in Home Assistant: your profile > **Security** > **Long-lived access tokens** > **Create token**). Tap **Save and connect**.
 3. Long-press your home screen, choose **Widgets**, and add **Tasks Plus**.
 
-The widget refreshes every 15 minutes, when you tap the refresh button, and straight after you tick something. Tapping a task opens the full **Tasks** page in the Home Assistant app. Needs Android 12 or later and Tasks Plus 1.1.0 or later.
+The widget refreshes every 15 minutes, when you tap the refresh button, and straight after you tick something. Tapping a task opens the full **Tasks** page in the Home Assistant app. To open a different page instead, such as the dashboard with your Tasks card, put its address in **Page to open when you tap the widget** in the app. Needs Android 12 or later and Tasks Plus 1.1.0 or later.
 
 ## Moving tasks from another list
 
