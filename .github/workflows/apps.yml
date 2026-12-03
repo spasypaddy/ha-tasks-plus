@@ -1,0 +1,96 @@
+name: Apps
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", "mac/**", "custom_components/**", ".github/workflows/apps.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Version
+        # One version number for everything: the integration's manifest
+        run: |
+          echo "VERSION_NAME=$(jq -r .version ../custom_components/tasks_plus/manifest.json)" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      - name: Build
+        run: gradle --no-daemon --stacktrace assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk tasks-plus.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: android/tasks-plus.apk
+
+  mac:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: |
+          echo "VERSION_NAME=$(jq -r .version ../custom_components/tasks_plus/manifest.json)" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      - name: Build (Apple silicon and Intel)
+        run: swift build -c release --arch arm64 --arch x86_64
+      - name: Make the app
+        run: |
+          BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/TasksPlus"
+          APP="Tasks Plus.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "$BIN" "$APP/Contents/MacOS/TasksPlus"
+          sed -e "s/__VERSION__/${VERSION_NAME}/" -e "s/__BUILD__/${VERSION_CODE}/" Info.plist > "$APP/Contents/Info.plist"
+          plutil -lint "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --verbose "$APP"
+          ditto -c -k --keepParent "$APP" TasksPlus-mac.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: mac/TasksPlus-mac.zip
+
+  release:
+    needs: [android, mac]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release
+        # Creates release v<version> the first time; later builds of the same
+        # version replace the app files in it.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(jq -r .version custom_components/tasks_plus/manifest.json)"
+          TAG="v${VERSION}"
+          ls -la dist
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/tasks-plus.apk dist/TasksPlus-mac.zip --clobber
+          else
+            gh release create "$TAG" dist/tasks-plus.apk dist/TasksPlus-mac.zip --target "$GITHUB_SHA" --title "$TAG" \
+              --notes "**Home Assistant integration:** update Tasks Plus in HACS, then restart Home Assistant.
+
+          **Android widget:** on your phone, download tasks-plus.apk below and open it to install or update.
+
+          **Mac menu bar app:** download TasksPlus-mac.zip, unzip it and move Tasks Plus to Applications."
+          fi
