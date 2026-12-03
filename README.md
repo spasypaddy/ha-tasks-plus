@@ -54,6 +54,16 @@ Home Assistant's own to-do widget only shows names and tick boxes. The **Tasks P
 
 The widget refreshes every 15 minutes, when you tap the refresh button, and straight after you tick something. Tapping a task opens the full **Tasks** page in the Home Assistant app. To open a different page instead, such as the dashboard with your Tasks card, put its address in **Page to open when you tap the widget** in the app. Needs Android 12 or later and Tasks Plus 1.1.0 or later.
 
+## Mac menu bar app
+
+A tick-list icon in the Mac menu bar with your open-task count. Click it to see your tasks, add new ones with a priority and due date, tick off tasks and subtasks, and open a task to rename it, change its priority or date, manage its subtasks and edit its notes. Needs macOS 13 or later.
+
+1. Download `TasksPlus-mac.zip` from the [latest release](https://github.com/spasypaddy/ha-tasks-plus/releases/latest), unzip it, and move **Tasks Plus** into **Applications**.
+2. The app isn't from the App Store, so the first time you open it macOS blocks it. Go to **System Settings > Privacy & Security**, scroll down, and click **Open Anyway** next to the Tasks Plus message.
+3. Click the tick-list icon in the menu bar, enter your Home Assistant address and a long-lived access token, and click **Save and connect**.
+
+It refreshes every minute and each time you open it. Turn on **Open Tasks Plus when you log in** in its settings to keep it in the menu bar.
+
 ## Moving tasks from another list
 
 On the **Tasks** page, choose **Import tasks** at the bottom and paste a JSON list of tasks. Each task can have `text`, `done`, `due` (`YYYY-MM-DD`), `priority` (`high`, `medium`, `low`), `notes` and `subtasks` (each with `text`, `done`, `priority`). Imported tasks are added; nothing is replaced.
